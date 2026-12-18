@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ВодаУчёт — Аренда сапбордов и каяков</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-app: #f4f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --text-light: #94a3b8;
+      --border: #e2e8f0;
+      --teal: #0d9488;
+      --teal-dark: #0f766e;
+      --teal-soft: #ccfbf1;
+      --teal-50: #f0fdfa;
+      --sky: #0284c7;
+      --sky-soft: #e0f2fe;
+      --sky-300: #7dd3fc;
+      --emerald: #059669;
+      --emerald-soft: #d1fae5;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --rose: #e11d48;
+      --rose-soft: #ffe4e6;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 24px 60px rgba(15, 23, 42, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: var(--text);
+      background: linear-gradient(135deg, #cbd5e1 0%, #dbeafe 45%, #ccfbf1 100%);
+      overflow: hidden;
+    }
+
+    /* Адаптивный контейнер: во весь экран на мобильных, рамка телефона на десктопе */
+    .viewport {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .app-shell {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 520px) {
+      .viewport { padding: 16px; }
+      .app-shell {
+        max-width: 430px;
+        height: min(860px, calc(100vh - 32px));
+        border-radius: 40px;
+        border: 8px solid #0f172a;
+        box-shadow: var(--shadow-lg);
+      }
+      .notch { display: flex !important; }
+    }
+
+    .notch {
+      display: none;
+      justify-content: center;
+      padding: 8px 0 4px;
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .notch-bar {
+      width: 110px;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(15, 23, 42, 0.14);
+    }
+
+    /* Шапка */
+    .app-header {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #14b8a6 0%, #0284c7 100%);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 14px rgba(13, 148, 136, 0.25);
+    }
+    .brand-title { font-size: 16px; font-weight: 800; line-height: 1.15; }
+    .brand-sub { font-size: 11px; font-weight: 600; color: var(--teal); }
+
+    .date-picker-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .date-picker-btn input[type="date"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* Основной контент */
+    .app-main {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-bottom: 112px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Лента дат */
+    .date-ribbon-wrap {
+      background: var(--surface);
+      padding: 10px 0 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .date-ribbon {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 0 16px;
+      scrollbar-width: none;
+    }
+    .date-ribbon::-webkit-scrollbar { display: none; }
+
+    .date-pill {
+      flex: 0 0 auto;
+      width: 48px;
+      padding: 8px 4px;
+      border-radius: 16px;
+      border: 1px solid transparent;
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .date-pill:active { transform: scale(0.94); }
+    .date-pill.today {
+      background: var(--teal-50);
+      border-color: #99f6e4;
+      color: var(--teal-dark);
+    }
+    .date-pill.active {
+      background: linear-gradient(180deg, var(--teal) 0%, var(--sky) 100%);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(13, 148, 136, 0.28);
+    }
+    .date-pill-day { font-size: 10px; font-weight: 700; text-transform: uppercase; opacity: 0.85; }
+    .date-pill-num { font-size: 16px; font-weight: 800; line-height: 1.1; }
+    .date-dot { width: 6px; height: 6px; border-radius: 99px; margin-top: 2px; }
+    .date-pill.active .date-dot { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45); }
+    .dot-green { background: #10b981; }
+    .dot-amber { background: #f59e0b; }
+    .dot-red { background: #f43f5e; }
+
+    .section { padding: 14px 16px 0; }
+
+    /* Карточки остатков */
+    .availability-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .avail-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 13px;
+      box-shadow: var(--shadow-sm);
+    }
+    .avail-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .avail-label { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+
+    .badge-pill { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
+    .badge-green { background: var(--emerald-soft); color: var(--emerald); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-red { background: var(--rose-soft); color: var(--rose); }
+
+    .avail-number { display: flex; align-items: baseline; gap: 4px; margin-bottom: 8px; }
+    .avail-big { font-size: 26px; font-weight: 900; line-height: 1; }
+    .avail-total { font-size: 12px; font-weight: 600; color: var(--text-light); }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-soft);
+      border-radius: 99px;
+      overflow: hidden;
+      display: flex;
+      margin-bottom: 8px;
+    }
+    .progress-issued { height: 100%; background: var(--teal); transition: width 0.25s ease; }
+    .progress-waiting { height: 100%; background: var(--sky-300); transition: width 0.25s ease; }
+
+    .avail-breakdown { display: flex; flex-direction: column; gap: 3px; font-size: 10px; font-weight: 700; }
+    .avail-row { display: flex; align-items: center; justify-content: space-between; }
+    .avail-row-left { display: flex; align-items: center; gap: 5px; }
+    .tiny-dot { width: 6px; height: 6px; border-radius: 99px; }
+
+    /* Фильтры */
+    .filter-bar { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+    .filter-bar::-webkit-scrollbar { display: none; }
+
+    .filter-btn {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      padding: 7px 11px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .filter-btn:active { transform: scale(0.95); }
+    .filter-btn.active { background: var(--text); color: #fff; border-color: var(--text); }
+    .filter-btn.filter-issued:not(.active).has-items {
+      background: var(--teal-50);
+      color: var(--teal-dark);
+      border-color: #99f6e4;
+    }
+    .filter-btn.filter-issued.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
+    }
+    .filter-count {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: var(--surface-soft);
+      color: var(--text-muted);
+    }
+    .filter-btn.active .filter-count { background: rgba(255, 255, 255, 0.22); color: #fff; }
+    .filter-btn.filter-issued:not(.active).has-items .filter-count { background: #99f6e4; color: #115e59; }
+
+    .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .section-title { font-size: 14px; font-weight: 800; }
+    .section-meta { font-size: 12px; font-weight: 600; color: var(--text-light); }
+
+    /* Карточка брони */
+    .bookings-list { display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px; }
+    .booking-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+    }
+    .booking-card.status-issued {
+      border-color: #5eead4;
+      padding-left: 18px;
+      box-shadow: 0 6px 20px rgba(13, 148, 136, 0.12);
+    }
+    .booking-card.status-issued::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      background: linear-gradient(180deg, #14b8a6 0%, #0284c7 100%);
+    }
+    .booking-card.status-cancelled { opacity: 0.65; }
+
+    .card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .client-info { min-width: 0; }
+    .client-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .client-name { font-size: 15px; font-weight: 800; }
+    .booking-card.status-cancelled .client-name { text-decoration: line-through; color: var(--text-muted); }
+
+    .water-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--teal);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+
+    .time-note { font-size: 11px; font-weight: 700; margin-top: 3px; display: flex; align-items: center; gap: 4px; }
+    .time-note.issued { color: var(--teal-dark); }
+    .time-note.returned { color: var(--emerald); }
+
+    .phone-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--sky);
+      text-decoration: none;
+      margin-top: 4px;
+    }
+
+    .card-tools { display: flex; gap: 4px; flex-shrink: 0; }
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: none;
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn.danger:hover { background: var(--rose-soft); color: var(--rose); }
+
+    .chips-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .item-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+    .chip-sup { background: var(--teal-50); color: var(--teal-dark); border: 1px solid #99f6e4; }
+    .chip-kayak { background: var(--sky-soft); color: #0369a1; border: 1px solid #bae6fd; }
+    .chip-addon { background: var(--surface-soft); color: var(--text-muted); font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 8px; }
+
+    .card-comment { font-size: 12px; color: var(--text-muted); background: var(--surface-soft); padding: 7px 10px; border-radius: 12px; margin-bottom: 10px; line-height: 1.35; }
+
+    .money-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    .money-label { font-size: 10px; font-weight: 600; color: var(--text-light); }
+    .money-val { font-size: 13px; font-weight: 800; margin-top: 1px; }
+    .money-val.paid { color: var(--emerald); }
+    .money-val.debt { color: var(--amber); }
+
+    .action-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .action-btn:active { transform: scale(0.98); }
+    .btn-issue { background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%); box-shadow: 0 6px 14px rgba(13, 148, 136, 0.25); }
+    .btn-return { background: var(--emerald); box-shadow: 0 6px 14px rgba(5, 150, 105, 0.22); }
+
+    .card-footer-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .status-tag { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 99px; }
+    .tag-booked { background: var(--sky-soft); color: #0369a1; }
+    .tag-issued { background: var(--teal-soft); color: #115e59; }
+    .tag-returned { background: var(--emerald-soft); color: var(--emerald); }
+    .tag-cancelled { background: var(--surface-soft); color: var(--text-muted); }
+
+    .status-select {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 8px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    /* Пустое состояние */
+    .empty-state { background: var(--surface); border: 1.5px dashed var(--border); border-radius: 24px; padding: 32px 20px; text-align: center; }
+    .empty-title { font-size: 15px; font-weight: 800; margin: 8px 0 4px; }
+    .empty-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 14px; }
+    .btn-soft { border: none; background: var(--teal); color: #fff; font-weight: 700; font-size: 12px; padding: 10px 16px; border-radius: 12px; cursor: pointer; }
+
+    /* Вкладка Склад */
+    .hero-card {
+      background: linear-gradient(135deg, #0d9488 0%, #0369a1 100%);
+      color: #fff;
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: 0 10px 24px rgba(13, 148, 136, 0.22);
+      margin-bottom: 14px;
+    }
+    .hero-card h2 { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+    .hero-card p { font-size: 12px; opacity: 0.92; line-height: 1.4; }
+
+    .inv-group-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-light); margin: 14px 4px 8px; }
+    .inv-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 14px; margin-bottom: 10px; box-shadow: var(--shadow-sm); }
+    .inv-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .inv-name { font-size: 14px; font-weight: 800; }
+    .inv-price-note { font-size: 11px; font-weight: 700; color: var(--teal); }
+    .inv-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .field-label { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+    .input {
+      width: 100%;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 11px;
+      outline: none;
+    }
+    .input:focus { border-color: var(--teal); background: #fff; }
+
+    .backup-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .btn-outline {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 11px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-outline.primary {
+      background: var(--teal-50);
+      border-color: #99f6e4;
+      color: var(--teal-dark);
+    }
+
+    .btn-reset {
+      width: 100%;
+      margin-top: 8px;
+      margin-bottom: 18px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Вкладка Сводка */
+    .summary-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #115e59 55%, #075985 100%);
+      color: #fff;
+      border-radius: 24px;
+      padding: 18px;
+      margin-top: 12px;
+      box-shadow: var(--shadow-md);
+    }
+    .summary-hero-label { font-size: 12px; font-weight: 600; color: #99f6e4; }
+    .summary-hero-val { font-size: 30px; font-weight: 900; margin: 4px 0 14px; letter-spacing: -0.02em; }
+    .summary-hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 14px; box-shadow: var(--shadow-sm); }
+    .stat-box-label { font-size: 11px; font-weight: 700; color: var(--text-light); margin-bottom: 4px; }
+    .stat-box-val { font-size: 24px; font-weight: 900; }
+
+    /* Плавающая кнопка */
+    .fab {
+      position: absolute;
+      right: 16px;
+      bottom: 82px;
+      border: none;
+      border-radius: 99px;
+      padding: 13px 18px;
+      background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 10px 24px rgba(13, 148, 136, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      z-index: 25;
+      transition: transform 0.15s ease;
+    }
+    .fab:active { transform: scale(0.94); }
+
+    /* Нижняя навигация */
+    .bottom-nav {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 8px 14px;
+      z-index: 30;
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-light);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 4px 0;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav-icon-wrap { padding: 4px 14px; border-radius: 12px; transition: background 0.15s ease; }
+    .nav-btn.active { color: var(--teal-dark); }
+    .nav-btn.active .nav-icon-wrap { background: var(--teal-50); }
+
+    /* Модальные окна */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      height: 92%;
+      background: var(--bg-app);
+      border-radius: 28px 28px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -10px 40px rgba(15, 23, 42, 0.25);
+    }
+    .modal-header {
+      background: var(--surface);
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .modal-title { font-size: 17px; font-weight: 800; }
+    .modal-body { flex: 1; overflow-y: auto; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+    .modal-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .modal-footer { background: var(--surface); padding: 12px 16px 18px; border-top: 1px solid var(--border); flex-shrink: 0; }
+
+    .dialog-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .dialog-backdrop.open { display: flex; }
+    .dialog-card {
+      background: var(--surface);
+      border-radius: 24px;
+      padding: 20px;
+      width: 100%;
+      max-width: 340px;
+      box-shadow: var(--shadow-lg);
+    }
+    .dialog-title { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+    .dialog-text { font-size: 13px; color: var(--text-muted); line-height: 1.45; margin-bottom: 16px; }
+    .dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .dialog-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .dialog-cancel { background: var(--surface-soft); color: var(--text); }
+    .dialog-confirm { background: var(--teal); color: #fff; }
+    .dialog-confirm.danger { background: var(--rose); }
+
+    .stepper-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .stepper { display: flex; align-items: center; gap: 8px; background: var(--surface-soft); padding: 4px; border-radius: 12px; }
+    .step-btn { width: 30px; height: 30px; border-radius: 9px; border: none; font-size: 16px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .step-btn.minus { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .step-btn.plus { background: var(--teal); color: #fff; }
+    .step-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .step-val { min-width: 24px; text-align: center; font-size: 14px; font-weight: 800; }
+
+    .form-error { display: none; background: var(--rose-soft); color: var(--rose); border: 1px solid #fecdd3; border-radius: 14px; padding: 10px 12px; font-size: 12px; font-weight: 700; }
+    .form-error.show { display: block; }
+
+    .remaining-box { display: flex; align-items: center; justify-content: space-between; background: var(--amber-soft); border-radius: 12px; padding: 10px 12px; font-size: 12px; font-weight: 700; color: #92400e; }
+
+    /* Тост */
+    .toast {
+      position: absolute;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 95;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="viewport">
+    <div class="app-shell">
+      <div class="notch"><div class="notch-bar"></div></div>
+
+      <!-- Шапка -->
+      <header class="app-header">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>
+              <path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>
+              <path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">ВодаУчёт</div>
+            <div class="brand-sub">Сапборды и каяки</div>
+          </div>
+        </div>
+
+        <label class="date-picker-btn" id="headerDateBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <span id="headerDateLabel">Сегодня</span>
+          <input type="date" id="headerDateInput" />
+        </label>
+      </header>
+
+      <!-- Основная область -->
+      <main class="app-main">
+        <!-- ВКЛАДКА: БРОНИ -->
+        <section class="tab-panel active" id="tab-bookings">
+          <div class="date-ribbon-wrap">
+            <div class="date-ribbon" id="dateRibbon"></div>
+          </div>
+          <div class="section">
+            <div class="availability-grid" id="availabilityGrid"></div>
+          </div>
+          <div class="section">
+            <div class="filter-bar" id="filterBar"></div>
+          </div>
+          <div class="section">
+            <div class="section-head">
+              <div class="section-title" id="listTitle">Брони на сегодня</div>
+              <div class="section-meta" id="listCount">0 шт.</div>
+            </div>
+            <div class="bookings-list" id="bookingsList"></div>
+          </div>
+        </section>
+
+        <!-- ВКЛАДКА: СКЛАД -->
+        <section class="tab-panel" id="tab-inventory">
+          <div class="section">
+            <div class="hero-card">
+              <h2>Мой инвентарь и цены</h2>
+              <p>Задайте общее количество сапбордов, каяков и допов. Остатки и суммы во всех бронях пересчитываются автоматически.</p>
+            </div>
+
+            <div id="inventoryContainer"></div>
+
+            <div class="inv-group-title">Резервное копирование</div>
+            <div class="inv-card">
+              <div class="inv-card-head" style="margin-bottom:4px;">
+                <span class="inv-name">JSON-бэкап данных</span>
+                <span class="inv-price-note">Склад + Брони</span>
+              </div>
+              <div style="font-size:12px;color:var(--text-muted);line-height:1.4;">
+                Сохраняйте копию перед очисткой браузера или переносом на другой телефон.
+              </div>
+              <div class="backup-actions">
+                <button type="button" class="btn-outline primary" id="exportJsonBtn">⬇ Экспорт JSON</button>
+                <button type="button" class="btn-outline" id="importJsonBtn">⬆ Импорт JSON</button>
+              </div>
+              <input type="file" id="importFileInput" accept="application/json,.json" style="display:none;" />
+            </div>
+
+            <button class="btn-reset" id="resetDemoBtn">Сбросить демо-данные к начальным</button>
+          </div>
+        </section>
+
+        <!-- ВКЛАДКА: СВОДКА -->
+        <section class="tab-panel" id="tab-summary">
+          <div class="section">
+            <div class="inv-card" style="display:flex;align-items:center;justify-content:space-between;">
+              <div>
+                <div class="stat-box-label">Период отчёта</div>
+                <div style="font-size:15px;font-weight:800;" id="summaryMonthTitle"></div>
+              </div>
+              <input type="month" id="summaryMonthInput" class="input" style="width:auto;font-size:12px;padding:7px 10px;" />
+            </div>
+            <div id="summaryContent"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Плавающая кнопка -->
+      <button class="fab" id="fabAdd">
+        <span style="font-size:18px;line-height:1;">+</span> Новая бронь
+      </button>
+
+      <!-- Нижняя навигация -->
+      <nav class="bottom-nav">
+        <button class="nav-btn active" data-tab="bookings">
+          <div class="nav-icon-wrap">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+          Брони
+        </button>
+        <button class="nav-btn" data-tab="inventory">
+          <div class="nav-icon-wrap">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          </div>
+          Склад
+        </button>
+        <button class="nav-btn" data-tab="summary">
+          <div class="nav-icon-wrap">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </div>
+          Сводка
+        </button>
+      </nav>
+
+      <!-- Модальное окно создания/редактирования брони -->
+      <div class="modal-backdrop" id="bookingModal">
+        <div class="modal-sheet">
+          <div class="modal-header">
+            <div class="modal-title" id="modalTitle">Новая бронь</div>
+            <button class="icon-btn" id="closeModalBtn" aria-label="Закрыть">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-error" id="formError"></div>
+
+            <div class="modal-card">
+              <div>
+                <label class="field-label">Дата аренды</label>
+                <input type="date" id="fDate" class="input" />
+              </div>
+              <div>
+                <label class="field-label">Имя клиента *</label>
+                <input type="text" id="fName" class="input" placeholder="Например: Алексей Морозов" />
+              </div>
+              <div>
+                <label class="field-label">Телефон</label>
+                <input type="tel" id="fPhone" class="input" placeholder="+7 (999) 000-00-00" />
+              </div>
+            </div>
+
+            <div class="modal-card" id="fBoatsCard"></div>
+            <div class="modal-card" id="fAddonsCard"></div>
+
+            <div class="modal-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span class="field-label" style="margin:0;">Финансы</span>
+                <button type="button" id="toggleManualTotal" style="border:none;background:none;color:var(--teal);font-size:11px;font-weight:700;cursor:pointer;">Изменить сумму вручную</button>
+              </div>
+              <div class="inv-inputs">
+                <div>
+                  <label class="field-label">Итого (₽)</label>
+                  <input type="number" id="fTotal" class="input" min="0" readonly />
+                </div>
+                <div>
+                  <label class="field-label" style="color:var(--emerald);">Предоплата (₽)</label>
+                  <input type="number" id="fPrepaid" class="input" min="0" value="0" />
+                </div>
+              </div>
+              <div class="remaining-box">
+                <span>Остаток к оплате на месте:</span>
+                <strong id="fRemaining" style="font-size:15px;">0 ₽</strong>
+              </div>
+            </div>
+
+            <div class="modal-card">
+              <div>
+                <label class="field-label">Статус</label>
+                <select id="fStatus" class="input">
+                  <option value="booked">Ожидает выдачи</option>
+                  <option value="issued">Выдано (на воде)</option>
+                  <option value="returned">Возвращено</option>
+                  <option value="cancelled">Отменено</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Комментарий</label>
+                <input type="text" id="fComment" class="input" placeholder="Пожелания, время выдачи, скидка..." />
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="action-btn btn-issue" id="saveBookingBtn">Сохранить бронь</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Диалог подтверждения (импорт / сброс / удаление) -->
+      <div class="dialog-backdrop" id="confirmDialog">
+        <div class="dialog-card">
+          <div class="dialog-title" id="dialogTitle">Подтверждение</div>
+          <div class="dialog-text" id="dialogText"></div>
+          <div class="dialog-actions">
+            <button type="button" class="dialog-btn dialog-cancel" id="dialogCancelBtn">Отмена</button>
+            <button type="button" class="dialog-btn dialog-confirm" id="dialogConfirmBtn">Подтвердить</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_INV = 'vodauchet_inventory_v2';
+      const STORAGE_BOOK = 'vodauchet_bookings_v2';
+
+      function pad2(n) { return String(n).padStart(2, '0'); }
+      function formatDateKey(d) {
+        return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+      }
+      function getTodayKey() { return formatDateKey(new Date()); }
+      function addDays(dateStr, days) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        dt.setDate(dt.getDate() + days);
+        return formatDateKey(dt);
+      }
+      function getTimeNow() {
+        const now = new Date();
+        return pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+      }
+      function formatRuShortDay(dateStr) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        return new Date(y, m - 1, d).toLocaleDateString('ru-RU', { weekday: 'short' }).replace('.', '');
+      }
+      function formatRuDate(dateStr) {
+        const today = getTodayKey();
+        if (dateStr === today) return 'Сегодня';
+        if (dateStr === addDays(today, 1)) return 'Завтра';
+        if (dateStr === addDays(today, -1)) return 'Вчера';
+        const [y, m, d] = dateStr.split('-').map(Number);
+        return new Date(y, m - 1, d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+      }
+      function formatMonthTitle(ym) {
+        const [y, m] = ym.split('-').map(Number);
+        const s = new Date(y, m - 1, 1).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+        return s.charAt(0).toUpperCase() + s.slice(1);
+      }
+      function formatMoney(n) {
+        return new Intl.NumberFormat('ru-RU').format(Math.round(Number(n) || 0)) + ' ₽';
+      }
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, function (m) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+        });
+      }
+
+      const DEFAULT_INVENTORY = {
+        sup: { id: 'sup', name: 'Сапборд', total: 10, price: 1500 },
+        kayak: { id: 'kayak', name: 'Каяк', total: 4, price: 2500 },
+        addons: [
+          { id: 'vest', name: 'Спасжилет', total: 14, price: 0 },
+          { id: 'drybag', name: 'Гермомешок 20л', total: 8, price: 200 },
+          { id: 'phonecase', name: 'Чехол для телефона', total: 10, price: 150 },
+          { id: 'seat', name: 'Сиденье для сапа', total: 4, price: 400 },
+          { id: 'pump', name: 'Электронасос', total: 3, price: 300 }
+        ]
+      };
+
+      function createDemoBookings() {
+        const today = getTodayKey();
+        const tomorrow = addDays(today, 1);
+        return [
+          {
+            id: 'b-1',
+            date: today,
+            clientName: 'Алексей Морозов',
+            phone: '+7 (914) 555-12-34',
+            supCount: 3,
+            kayakCount: 1,
+            addons: { vest: 4, drybag: 2, phonecase: 3, seat: 1 },
+            totalPrice: 8250,
+            manualTotal: false,
+            prepayment: 3000,
+            status: 'issued',
+            issuedAt: '10:15',
+            returnedAt: null,
+            comment: 'Забрали с пирса. Обещали вернуть к 19:00.'
+          },
+          {
+            id: 'b-2',
+            date: today,
+            clientName: 'Марина Соколова',
+            phone: '+7 (924) 111-22-33',
+            supCount: 2,
+            kayakCount: 0,
+            addons: { vest: 2, phonecase: 2 },
+            totalPrice: 3300,
+            manualTotal: false,
+            prepayment: 1500,
+            status: 'issued',
+            issuedAt: '11:20',
+            returnedAt: null,
+            comment: 'День рождения подруги, взяли яркие доски.'
+          },
+          {
+            id: 'b-3',
+            date: today,
+            clientName: 'Сергей Ковалёв',
+            phone: '+7 (914) 777-33-11',
+            supCount: 1,
+            kayakCount: 0,
+            addons: { vest: 1, drybag: 1 },
+            totalPrice: 1700,
+            manualTotal: false,
+            prepayment: 500,
+            status: 'booked',
+            issuedAt: null,
+            returnedAt: null,
+            comment: 'Подойдёт ближе к 14:00.'
+          },
+          {
+            id: 'b-4',
+            date: today,
+            clientName: 'Дмитрий Волков',
+            phone: '+7 (909) 888-77-66',
+            supCount: 0,
+            kayakCount: 2,
+            addons: { vest: 2, drybag: 2, pump: 1 },
+            totalPrice: 5500,
+            manualTotal: true,
+            prepayment: 5500,
+            status: 'returned',
+            issuedAt: '09:05',
+            returnedAt: '12:40',
+            comment: 'Постоянный клиент, небольшая скидка.'
+          },
+          {
+            id: 'b-5',
+            date: tomorrow,
+            clientName: 'Елена Кузнецова',
+            phone: '+7 (914) 321-09-87',
+            supCount: 4,
+            kayakCount: 1,
+            addons: { vest: 5, drybag: 2, seat: 2 },
+            totalPrice: 9700,
+            manualTotal: false,
+            prepayment: 4000,
+            status: 'booked',
+            issuedAt: null,
+            returnedAt: null,
+            comment: 'Семья с детьми, нужны маленькие жилеты.'
+          }
+        ];
+      }
+
+      function safeLoad(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+      function safeSave(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          // Игнорируем ограничения хранилища в приватном режиме
+        }
+      }
+
+      let inventory = safeLoad(STORAGE_INV, DEFAULT_INVENTORY);
+      let bookings = safeLoad(STORAGE_BOOK, createDemoBookings());
+      let activeTab = 'bookings';
+      let selectedDate = getTodayKey();
+      let statusFilter = 'all';
+      let summaryMonth = getTodayKey().slice(0, 7);
+
+      let editingId = null;
+      let formState = { date: getTodayKey(), supCount: 0, kayakCount: 0, addons: {}, manualTotal: false };
+      let pendingConfirmAction = null;
+
+      const STATUS_LABELS = {
+        booked: 'Ожидает',
+        issued: 'На воде',
+        returned: 'Возвращено',
+        cancelled: 'Отменено'
+      };
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2300);
+      }
+
+      function openConfirm(title, text, confirmLabel, isDanger, onConfirm) {
+        document.getElementById('dialogTitle').textContent = title;
+        document.getElementById('dialogText').textContent = text;
+        const btn = document.getElementById('dialogConfirmBtn');
+        btn.textContent = confirmLabel || 'Подтвердить';
+        btn.className = 'dialog-btn dialog-confirm' + (isDanger ? ' danger' : '');
+        pendingConfirmAction = onConfirm;
+        document.getElementById('confirmDialog').classList.add('open');
+      }
+
+      function closeConfirm() {
+        pendingConfirmAction = null;
+        document.getElementById('confirmDialog').classList.remove('open');
+      }
+
+      function getAvailability(dateStr, excludeId) {
+        const list = bookings.filter(b => b.date === dateStr && b.status !== 'cancelled' && b.id !== excludeId);
+        let usedSup = 0, usedKayak = 0, issuedSup = 0, issuedKayak = 0, waitSup = 0, waitKayak = 0;
+        const usedAddons = {};
+        inventory.addons.forEach(a => usedAddons[a.id] = 0);
+
+        list.forEach(b => {
+          const s = Number(b.supCount) || 0;
+          const k = Number(b.kayakCount) || 0;
+          usedSup += s;
+          usedKayak += k;
+          if (b.status === 'issued') { issuedSup += s; issuedKayak += k; }
+          if (b.status === 'booked') { waitSup += s; waitKayak += k; }
+          if (b.addons) {
+            Object.keys(b.addons).forEach(aid => {
+              usedAddons[aid] = (usedAddons[aid] || 0) + (Number(b.addons[aid]) || 0);
+            });
+          }
+        });
+
+        const freeSup = Math.max(0, inventory.sup.total - usedSup);
+        const freeKayak = Math.max(0, inventory.kayak.total - usedKayak);
+        const freeAddons = {};
+        inventory.addons.forEach(a => {
+          freeAddons[a.id] = Math.max(0, a.total - (usedAddons[a.id] || 0));
+        });
+
+        const totalFleet = inventory.sup.total + inventory.kayak.total;
+        const ratio = totalFleet > 0 ? (totalFleet - usedSup - usedKayak) / totalFleet : 1;
+        let dotClass = 'dot-green';
+        if (totalFleet > 0 && freeSup === 0 && freeKayak === 0) dotClass = 'dot-red';
+        else if (ratio <= 0.4) dotClass = 'dot-amber';
+
+        return { usedSup, usedKayak, issuedSup, issuedKayak, waitSup, waitKayak, freeSup, freeKayak, freeAddons, dotClass };
+      }
+
+      function renderHeader() {
+        document.getElementById('headerDateLabel').textContent = formatRuDate(selectedDate);
+        document.getElementById('headerDateInput').value = selectedDate;
+        document.getElementById('headerDateBtn').style.display = activeTab === 'bookings' ? 'inline-flex' : 'none';
+        document.getElementById('fabAdd').style.display = activeTab === 'bookings' ? 'flex' : 'none';
+      }
+
+      function renderDateRibbon() {
+        const container = document.getElementById('dateRibbon');
+        const today = getTodayKey();
+        const days = [];
+        for (let i = -3; i <= 14; i++) days.push(addDays(today, i));
+
+        container.innerHTML = days.map(d => {
+          const avail = getAvailability(d);
+          const dayNum = Number(d.split('-')[2]);
+          const cls = ['date-pill'];
+          if (d === today) cls.push('today');
+          if (d === selectedDate) cls.push('active');
+          return `
+            <button type="button" class="${cls.join(' ')}" data-date="${d}">
+              <span class="date-pill-day">${formatRuShortDay(d)}</span>
+              <span class="date-pill-num">${dayNum}</span>
+              <span class="date-dot ${avail.dotClass}"></span>
+            </button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.date-pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedDate = btn.getAttribute('data-date');
+            renderBookingsTab();
+            renderHeader();
+          });
+        });
+
+        const activeEl = container.querySelector('.date-pill.active');
+        if (activeEl) activeEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+
+      function renderAvailability() {
+        const a = getAvailability(selectedDate);
+        const supPctIssued = inventory.sup.total > 0 ? Math.min(100, (a.issuedSup / inventory.sup.total) * 100) : 0;
+        const supPctWait = inventory.sup.total > 0 ? Math.min(100, (a.waitSup / inventory.sup.total) * 100) : 0;
+        const kayakPctIssued = inventory.kayak.total > 0 ? Math.min(100, (a.issuedKayak / inventory.kayak.total) * 100) : 0;
+        const kayakPctWait = inventory.kayak.total > 0 ? Math.min(100, (a.waitKayak / inventory.kayak.total) * 100) : 0;
+
+        const supBadge = a.freeSup === 0 ? 'badge-red' : a.freeSup <= 3 ? 'badge-amber' : 'badge-green';
+        const kayakBadge = a.freeKayak === 0 ? 'badge-red' : a.freeKayak <= 1 ? 'badge-amber' : 'badge-green';
+
+        document.getElementById('availabilityGrid').innerHTML = `
+          <div class="avail-card">
+            <div class="avail-top">
+              <span class="avail-label">Сапборды</span>
+              <span class="badge-pill ${supBadge}">${a.freeSup === 0 ? 'Нет' : 'Свободно'}</span>
+            </div>
+            <div class="avail-number">
+              <span class="avail-big">${a.freeSup}</span>
+              <span class="avail-total">из ${inventory.sup.total}</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-issued" style="width:${supPctIssued}%"></div>
+              <div class="progress-waiting" style="width:${supPctWait}%"></div>
+            </div>
+            <div class="avail-breakdown">
+              <div class="avail-row" style="color:var(--teal-dark);">
+                <span class="avail-row-left"><span class="tiny-dot" style="background:var(--teal);"></span>На руках</span>
+                <span>${a.issuedSup} шт.</span>
+              </div>
+              <div class="avail-row" style="color:var(--sky);">
+                <span class="avail-row-left"><span class="tiny-dot" style="background:var(--sky-300);"></span>Ожидают</span>
+                <span>${a.waitSup} шт.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="avail-card">
+            <div class="avail-top">
+              <span class="avail-label">Каяки</span>
+              <span class="badge-pill ${kayakBadge}">${a.freeKayak === 0 ? 'Нет' : 'Свободно'}</span>
+            </div>
+            <div class="avail-number">
+              <span class="avail-big">${a.freeKayak}</span>
+              <span class="avail-total">из ${inventory.kayak.total}</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-issued" style="width:${kayakPctIssued}%"></div>
+              <div class="progress-waiting" style="width:${kayakPctWait}%"></div>
+            </div>
+            <div class="avail-breakdown">
+              <div class="avail-row" style="color:var(--teal-dark);">
+                <span class="avail-row-left"><span class="tiny-dot" style="background:var(--teal);"></span>На руках</span>
+                <span>${a.issuedKayak} шт.</span>
+              </div>
+              <div class="avail-row" style="color:var(--sky);">
+                <span class="avail-row-left"><span class="tiny-dot" style="background:var(--sky-300);"></span>Ожидают</span>
+                <span>${a.waitKayak} шт.</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderFilters() {
+        const onDate = bookings.filter(b => b.date === selectedDate);
+        const counts = {
+          all: onDate.length,
+          booked: onDate.filter(b => b.status === 'booked').length,
+          issued: onDate.filter(b => b.status === 'issued').length,
+          returned: onDate.filter(b => b.status === 'returned').length
+        };
+        const items = [
+          { id: 'all', label: 'Все', count: counts.all },
+          { id: 'booked', label: 'Ожидают', count: counts.booked },
+          { id: 'issued', label: 'Забрали', count: counts.issued, issued: true },
+          { id: 'returned', label: 'Возвращены', count: counts.returned }
+        ];
+        const bar = document.getElementById('filterBar');
+        bar.innerHTML = items.map(f => {
+          const cls = ['filter-btn'];
+          if (statusFilter === f.id) cls.push('active');
+          if (f.issued) {
+            cls.push('filter-issued');
+            if (f.count > 0) cls.push('has-items');
+          }
+          return `<button type="button" class="${cls.join(' ')}" data-filter="${f.id}">${f.label}<span class="filter-count">${f.count}</span></button>`;
+        }).join('');
+
+        bar.querySelectorAll('.filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            statusFilter = btn.getAttribute('data-filter');
+            renderFilters();
+            renderBookingsList();
+          });
+        });
+      }
+
+      function renderBookingsList() {
+        const order = { issued: 0, booked: 1, returned: 2, cancelled: 3 };
+        let list = bookings.filter(b => b.date === selectedDate);
+        if (statusFilter !== 'all') list = list.filter(b => b.status === statusFilter);
+        list.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
+
+        const titleMap = {
+          all: 'Брони на ' + formatRuDate(selectedDate).toLowerCase(),
+          issued: 'Сейчас на воде (забрали)',
+          booked: 'Ожидают выдачи',
+          returned: 'Уже вернули инвентарь'
+        };
+        document.getElementById('listTitle').textContent = titleMap[statusFilter];
+        document.getElementById('listCount').textContent = list.length + ' шт.';
+
+        const container = document.getElementById('bookingsList');
+        if (list.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div style="font-size:28px;">🏄‍♂️</div>
+              <div class="empty-title">${statusFilter === 'all' ? 'На эту дату броней нет' : 'В этом фильтре пусто'}</div>
+              <div class="empty-sub">${statusFilter === 'all' ? 'Весь инвентарь свободен и готов к выдаче.' : 'Попробуйте переключить фильтр выше.'}</div>
+              <button type="button" class="btn-soft" id="emptyActionBtn">${statusFilter === 'all' ? '+ Добавить бронь' : 'Показать все'}</button>
+            </div>
+          `;
+          document.getElementById('emptyActionBtn').addEventListener('click', () => {
+            if (statusFilter === 'all') openModal(null);
+            else { statusFilter = 'all'; renderFilters(); renderBookingsList(); }
+          });
+          return;
+        }
+
+        container.innerHTML = list.map(b => {
+          const remaining = Math.max(0, (Number(b.totalPrice) || 0) - (Number(b.prepayment) || 0));
+          const addonsHtml = inventory.addons
+            .filter(a => b.addons && (Number(b.addons[a.id]) || 0) > 0)
+            .map(a => `<span class="chip-addon">${escapeHtml(a.name)} ×${b.addons[a.id]}</span>`).join('');
+          const telClean = (b.phone || '').replace(/[^\d+]/g, '');
+
+          let timeHtml = '';
+          if (b.status === 'issued' && b.issuedAt) {
+            timeHtml = `<div class="time-note issued">⏱ Забрал в ${escapeHtml(b.issuedAt)}</div>`;
+          } else if (b.status === 'returned' && b.returnedAt) {
+            timeHtml = `<div class="time-note returned">✓ Вернул в ${escapeHtml(b.returnedAt)}${b.issuedAt ? ' (выдано в ' + escapeHtml(b.issuedAt) + ')' : ''}</div>`;
+          }
+
+          let quickBtn = '';
+          if (b.status === 'booked') {
+            quickBtn = `<button type="button" class="action-btn btn-issue" data-action="issue" data-id="${b.id}">Выдать инвентарь (забрал сап)</button>`;
+          } else if (b.status === 'issued') {
+            quickBtn = `<button type="button" class="action-btn btn-return" data-action="return" data-id="${b.id}">Принять возврат</button>`;
+          }
+
+          return `
+            <article class="booking-card status-${b.status}">
+              <div class="card-header">
+                <div class="client-info">
+                  <div class="client-name-row">
+                    <span class="client-name">${escapeHtml(b.clientName)}</span>
+                    ${b.status === 'issued' ? '<span class="water-badge">На воде</span>' : ''}
+                  </div>
+                  ${timeHtml}
+                  ${b.phone ? `<a class="phone-link" href="tel:${escapeHtml(telClean)}">📞 ${escapeHtml(b.phone)}</a>` : ''}
+                </div>
+                <div class="card-tools">
+                  <button type="button" class="icon-btn" data-action="edit" data-id="${b.id}" title="Редактировать">✎</button>
+                  <button type="button" class="icon-btn danger" data-action="delete" data-id="${b.id}" title="Удалить">🗑</button>
+                </div>
+              </div>
+
+              <div class="chips-row">
+                ${b.supCount > 0 ? `<span class="item-chip chip-sup">Сапборд ×${b.supCount}</span>` : ''}
+                ${b.kayakCount > 0 ? `<span class="item-chip chip-kayak">Каяк ×${b.kayakCount}</span>` : ''}
+              </div>
+              ${addonsHtml ? `<div class="chips-row">${addonsHtml}</div>` : ''}
+              ${b.comment ? `<div class="card-comment">${escapeHtml(b.comment)}</div>` : ''}
+
+              <div class="money-strip">
+                <div><div class="money-label">Сумма</div><div class="money-val">${formatMoney(b.totalPrice)}</div></div>
+                <div><div class="money-label">Предоплата</div><div class="money-val paid">${formatMoney(b.prepayment)}</div></div>
+                <div><div class="money-label">Остаток</div><div class="money-val debt">${formatMoney(remaining)}</div></div>
+              </div>
+
+              ${quickBtn}
+
+              <div class="card-footer-status">
+                <span class="status-tag tag-${b.status}">${STATUS_LABELS[b.status] || b.status}</span>
+                <select class="status-select" data-action="status" data-id="${b.id}">
+                  <option value="booked" ${b.status === 'booked' ? 'selected' : ''}>Ожидает</option>
+                  <option value="issued" ${b.status === 'issued' ? 'selected' : ''}>Выдано (на воде)</option>
+                  <option value="returned" ${b.status === 'returned' ? 'selected' : ''}>Возвращено</option>
+                  <option value="cancelled" ${b.status === 'cancelled' ? 'selected' : ''}>Отменено</option>
+                </select>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        container.querySelectorAll('[data-action="issue"]').forEach(el => {
+          el.addEventListener('click', () => updateStatus(el.getAttribute('data-id'), 'issued'));
+        });
+        container.querySelectorAll('[data-action="return"]').forEach(el => {
+          el.addEventListener('click', () => updateStatus(el.getAttribute('data-id'), 'returned'));
+        });
+        container.querySelectorAll('[data-action="edit"]').forEach(el => {
+          el.addEventListener('click', () => {
+            const b = bookings.find(x => x.id === el.getAttribute('data-id'));
+            if (b) openModal(b);
+          });
+        });
+        container.querySelectorAll('[data-action="delete"]').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-id');
+            const b = bookings.find(x => x.id === id);
+            if (!b) return;
+            openConfirm(
+              'Удалить бронь?',
+              'Бронь клиента «' + b.clientName + '» будет удалена, инвентарь освободится.',
+              'Удалить',
+              true,
+              () => {
+                bookings = bookings.filter(x => x.id !== id);
+                safeSave(STORAGE_BOOK, bookings);
+                showToast('Бронь удалена');
+                renderBookingsTab();
+              }
+            );
+          });
+        });
+        container.querySelectorAll('[data-action="status"]').forEach(el => {
+          el.addEventListener('change', () => updateStatus(el.getAttribute('data-id'), el.value));
+        });
+      }
+
+      function updateStatus(id, newStatus) {
+        const idx = bookings.findIndex(b => b.id === id);
+        if (idx === -1) return;
+        const b = bookings[idx];
+        if (b.status === 'cancelled' && newStatus !== 'cancelled') {
+          const avail = getAvailability(b.date, b.id);
+          if (b.supCount > avail.freeSup || b.kayakCount > avail.freeKayak) {
+            showToast('Не хватает свободного инвентаря!');
+            renderBookingsList();
+            return;
+          }
+        }
+        const now = getTimeNow();
+        b.status = newStatus;
+        if (newStatus === 'issued') {
+          b.issuedAt = b.issuedAt || now;
+          b.returnedAt = null;
+          showToast('Выдано в ' + now + ' — на воде!');
+        } else if (newStatus === 'returned') {
+          b.returnedAt = now;
+          showToast('Возврат принят в ' + now);
+        } else if (newStatus === 'booked') {
+          b.issuedAt = null;
+          b.returnedAt = null;
+          showToast('Статус: Ожидает');
+        } else {
+          showToast('Бронь отменена — инвентарь свободен');
+        }
+        safeSave(STORAGE_BOOK, bookings);
+        renderBookingsTab();
+      }
+
+      function renderBookingsTab() {
+        renderDateRibbon();
+        renderAvailability();
+        renderFilters();
+        renderBookingsList();
+      }
+
+      function renderInventoryTab() {
+        const c = document.getElementById('inventoryContainer');
+        const mainHtml = ['sup', 'kayak'].map(key => {
+          const item = inventory[key];
+          return `
+            <div class="inv-card">
+              <div class="inv-card-head">
+                <span class="inv-name">${escapeHtml(item.name)}</span>
+                <span class="inv-price-note">${formatMoney(item.price)}/день</span>
+              </div>
+              <div class="inv-inputs">
+                <div>
+                  <label class="field-label">Всего шт.</label>
+                  <input type="number" min="0" class="input" data-inv-main="${key}" data-field="total" value="${item.total}" />
+                </div>
+                <div>
+                  <label class="field-label">Цена (₽/день)</label>
+                  <input type="number" min="0" step="50" class="input" data-inv-main="${key}" data-field="price" value="${item.price}" />
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const addonsHtml = inventory.addons.map(a => `
+          <div class="inv-card">
+            <div class="inv-card-head">
+              <span class="inv-name">${escapeHtml(a.name)}</span>
+              <span class="inv-price-note">${a.price === 0 ? 'Бесплатно' : formatMoney(a.price) + '/день'}</span>
+            </div>
+            <div class="inv-inputs">
+              <div>
+                <label class="field-label">На складе шт.</label>
+                <input type="number" min="0" class="input" data-inv-addon="${a.id}" data-field="total" value="${a.total}" />
+              </div>
+              <div>
+                <label class="field-label">Цена (₽/день)</label>
+                <input type="number" min="0" step="50" class="input" data-inv-addon="${a.id}" data-field="price" value="${a.price}" />
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        c.innerHTML = `<div class="inv-group-title">Основной флот</div>${mainHtml}<div class="inv-group-title">Дополнительное снаряжение</div>${addonsHtml}`;
+
+        c.querySelectorAll('[data-inv-main]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const key = inp.getAttribute('data-inv-main');
+            const field = inp.getAttribute('data-field');
+            inventory[key][field] = Math.max(0, parseInt(inp.value, 10) || 0);
+            safeSave(STORAGE_INV, inventory);
+            showToast('Склад обновлён');
+            renderInventoryTab();
+          });
+        });
+
+        c.querySelectorAll('[data-inv-addon]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const id = inp.getAttribute('data-inv-addon');
+            const field = inp.getAttribute('data-field');
+            const target = inventory.addons.find(x => x.id === id);
+            if (target) {
+              target[field] = Math.max(0, parseInt(inp.value, 10) || 0);
+              safeSave(STORAGE_INV, inventory);
+              showToast('Склад обновлён');
+              renderInventoryTab();
+            }
+          });
+        });
+      }
+
+      function renderSummaryTab() {
+        document.getElementById('summaryMonthTitle').textContent = formatMonthTitle(summaryMonth);
+        document.getElementById('summaryMonthInput').value = summaryMonth;
+
+        const inMonth = bookings.filter(b => (b.date || '').startsWith(summaryMonth));
+        const active = inMonth.filter(b => b.status !== 'cancelled');
+        const revenue = active.reduce((s, b) => s + (Number(b.totalPrice) || 0), 0);
+        const prepaid = active.reduce((s, b) => s + (Number(b.prepayment) || 0), 0);
+        const remaining = Math.max(0, revenue - prepaid);
+        const supTotal = active.reduce((s, b) => s + (Number(b.supCount) || 0), 0);
+        const kayakTotal = active.reduce((s, b) => s + (Number(b.kayakCount) || 0), 0);
+
+        document.getElementById('summaryContent').innerHTML = `
+          <div class="summary-hero">
+            <div class="summary-hero-label">Общая сумма заказов</div>
+            <div class="summary-hero-val">${formatMoney(revenue)}</div>
+            <div class="summary-hero-grid">
+              <div>
+                <div style="font-size:10px;color:#6ee7b7;font-weight:700;text-transform:uppercase;">Предоплаты</div>
+                <div style="font-size:17px;font-weight:800;color:#34d399;">${formatMoney(prepaid)}</div>
+              </div>
+              <div>
+                <div style="font-size:10px;color:#fcd34d;font-weight:700;text-transform:uppercase;">К доплате</div>
+                <div style="font-size:17px;font-weight:800;color:#fbbf24;">${formatMoney(remaining)}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-box-label">Активных броней</div>
+              <div class="stat-box-val">${active.length}</div>
+              <div style="font-size:11px;color:var(--rose);font-weight:600;margin-top:3px;">Отменено: ${inMonth.length - active.length}</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-box-label">Выдано единиц</div>
+              <div style="font-size:13px;font-weight:700;margin-top:4px;">Сапы: <span style="color:var(--teal);font-weight:900;">${supTotal}</span></div>
+              <div style="font-size:13px;font-weight:700;margin-top:3px;">Каяки: <span style="color:var(--sky);font-weight:900;">${kayakTotal}</span></div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Экспорт и импорт JSON с валидацией
+      function exportBackupJson() {
+        try {
+          const payload = {
+            app: 'ВодаУчёт',
+            version: 2,
+            exportedAt: new Date().toISOString(),
+            inventory: inventory,
+            bookings: bookings
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'vodauchet-backup-' + getTodayKey() + '.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Резервная копия скачана');
+        } catch (e) {
+          showToast('Ошибка экспорта JSON');
+        }
+      }
+
+      function validateBackupData(data) {
+        if (!data || typeof data !== 'object') return 'Некорректный формат файла';
+        if (!data.inventory || typeof data.inventory !== 'object') return 'Отсутствует блок склада (inventory)';
+        if (!data.inventory.sup || !data.inventory.kayak || !Array.isArray(data.inventory.addons)) {
+          return 'Неверная структура склада в файле';
+        }
+        if (!Array.isArray(data.bookings)) return 'Отсутствует список броней (bookings)';
+        for (let i = 0; i < data.bookings.length; i++) {
+          const b = data.bookings[i];
+          if (!b || typeof b.clientName !== 'string' || typeof b.date !== 'string') {
+            return 'Ошибка в записи брони #' + (i + 1);
+          }
+        }
+        return null;
+      }
+
+      function handleImportFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            const err = validateBackupData(parsed);
+            if (err) {
+              showToast(err);
+              return;
+            }
+            openConfirm(
+              'Импортировать резервную копию?',
+              'Текущий склад и все брони (' + parsed.bookings.length + ' шт.) будут заменены данными из файла.',
+              'Импортировать',
+              false,
+              () => {
+                inventory = {
+                  sup: {
+                    id: 'sup',
+                    name: String(parsed.inventory.sup.name || 'Сапборд'),
+                    total: Math.max(0, Number(parsed.inventory.sup.total) || 0),
+                    price: Math.max(0, Number(parsed.inventory.sup.price) || 0)
+                  },
+                  kayak: {
+                    id: 'kayak',
+                    name: String(parsed.inventory.kayak.name || 'Каяк'),
+                    total: Math.max(0, Number(parsed.inventory.kayak.total) || 0),
+                    price: Math.max(0, Number(parsed.inventory.kayak.price) || 0)
+                  },
+                  addons: parsed.inventory.addons.map((a, i) => ({
+                    id: String(a.id || 'addon-' + i),
+                    name: String(a.name || 'Доп'),
+                    total: Math.max(0, Number(a.total) || 0),
+                    price: Math.max(0, Number(a.price) || 0)
+                  }))
+                };
+                bookings = parsed.bookings.map((b, i) => ({
+                  id: String(b.id || 'imp-' + i),
+                  date: b.date,
+                  clientName: b.clientName,
+                  phone: String(b.phone || ''),
+                  supCount: Math.max(0, Number(b.supCount) || 0),
+                  kayakCount: Math.max(0, Number(b.kayakCount) || 0),
+                  addons: b.addons && typeof b.addons === 'object' ? b.addons : {},
+                  totalPrice: Math.max(0, Number(b.totalPrice) || 0),
+                  manualTotal: !!b.manualTotal,
+                  prepayment: Math.max(0, Number(b.prepayment) || 0),
+                  status: ['booked', 'issued', 'returned', 'cancelled'].includes(b.status) ? b.status : 'booked',
+                  issuedAt: b.issuedAt || null,
+                  returnedAt: b.returnedAt || null,
+                  comment: String(b.comment || '')
+                }));
+                safeSave(STORAGE_INV, inventory);
+                safeSave(STORAGE_BOOK, bookings);
+                renderInventoryTab();
+                renderBookingsTab();
+                showToast('Данные успешно импортированы');
+              }
+            );
+          } catch (e) {
+            showToast('Файл не является корректным JSON');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // Модальное окно брони
+      function openModal(booking) {
+        editingId = booking ? booking.id : null;
+        document.getElementById('modalTitle').textContent = booking ? 'Редактировать бронь' : 'Новая бронь';
+        document.getElementById('formError').classList.remove('show');
+
+        formState = {
+          date: booking ? booking.date : selectedDate,
+          supCount: booking ? (Number(booking.supCount) || 0) : 1,
+          kayakCount: booking ? (Number(booking.kayakCount) || 0) : 0,
+          addons: booking && booking.addons ? Object.assign({}, booking.addons) : {},
+          manualTotal: booking ? !!booking.manualTotal : false
+        };
+
+        document.getElementById('fDate').value = formState.date;
+        document.getElementById('fName').value = booking ? booking.clientName : '';
+        document.getElementById('fPhone').value = booking ? (booking.phone || '') : '';
+        document.getElementById('fPrepaid').value = booking ? (Number(booking.prepayment) || 0) : 0;
+        document.getElementById('fStatus').value = booking ? booking.status : 'booked';
+        document.getElementById('fComment').value = booking ? (booking.comment || '') : '';
+        document.getElementById('fTotal').value = booking ? (Number(booking.totalPrice) || 0) : 0;
+
+        renderModalCounters();
+        recalcModalMoney();
+        document.getElementById('bookingModal').classList.add('open');
+      }
+
+      function closeModal() {
+        document.getElementById('bookingModal').classList.remove('open');
+      }
+
+      function renderModalCounters() {
+        const avail = getAvailability(formState.date, editingId);
+        if (formState.supCount > avail.freeSup) formState.supCount = avail.freeSup;
+        if (formState.kayakCount > avail.freeKayak) formState.kayakCount = avail.freeKayak;
+
+        document.getElementById('fBoatsCard').innerHTML = `
+          <div class="field-label" style="margin:0;">Плавсредства</div>
+          <div class="stepper-row">
+            <div>
+              <div style="font-size:14px;font-weight:800;">Сапборды</div>
+              <div style="font-size:11px;font-weight:700;color:${avail.freeSup === 0 ? 'var(--rose)' : 'var(--teal)'};">Свободно: ${avail.freeSup} из ${inventory.sup.total} · ${formatMoney(inventory.sup.price)}</div>
+            </div>
+            <div class="stepper">
+              <button type="button" class="step-btn minus" data-step="sup" data-d="-1" ${formState.supCount <= 0 ? 'disabled' : ''}>−</button>
+              <span class="step-val">${formState.supCount}</span>
+              <button type="button" class="step-btn plus" data-step="sup" data-d="1" ${formState.supCount >= avail.freeSup ? 'disabled' : ''}>+</button>
+            </div>
+          </div>
+          <div class="stepper-row" style="padding-top:8px;border-top:1px solid var(--border);">
+            <div>
+              <div style="font-size:14px;font-weight:800;">Каяки</div>
+              <div style="font-size:11px;font-weight:700;color:${avail.freeKayak === 0 ? 'var(--rose)' : 'var(--sky)'};">Свободно: ${avail.freeKayak} из ${inventory.kayak.total} · ${formatMoney(inventory.kayak.price)}</div>
+            </div>
+            <div class="stepper">
+              <button type="button" class="step-btn minus" data-step="kayak" data-d="-1" ${formState.kayakCount <= 0 ? 'disabled' : ''}>−</button>
+              <span class="step-val">${formState.kayakCount}</span>
+              <button type="button" class="step-btn plus" data-step="kayak" data-d="1" ${formState.kayakCount >= avail.freeKayak ? 'disabled' : ''}>+</button>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('fAddonsCard').innerHTML = `<div class="field-label" style="margin:0;">Допы</div>` +
+          inventory.addons.map(a => {
+            const free = avail.freeAddons[a.id] ?? a.total;
+            const val = Number(formState.addons[a.id]) || 0;
+            return `
+              <div class="stepper-row">
+                <div>
+                  <div style="font-size:13px;font-weight:700;">${escapeHtml(a.name)}</div>
+                  <div style="font-size:11px;color:var(--text-light);font-weight:600;">Ост: ${free} · ${a.price === 0 ? 'Бесплатно' : formatMoney(a.price)}</div>
+                </div>
+                <div class="stepper">
+                  <button type="button" class="step-btn minus" data-addon="${a.id}" data-d="-1" ${val <= 0 ? 'disabled' : ''}>−</button>
+                  <span class="step-val">${val}</span>
+                  <button type="button" class="step-btn plus" data-addon="${a.id}" data-d="1" ${val >= free ? 'disabled' : ''}>+</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+        document.getElementById('fBoatsCard').querySelectorAll('[data-step]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const t = btn.getAttribute('data-step');
+            const d = Number(btn.getAttribute('data-d'));
+            if (t === 'sup') formState.supCount = Math.max(0, Math.min(avail.freeSup, formState.supCount + d));
+            if (t === 'kayak') formState.kayakCount = Math.max(0, Math.min(avail.freeKayak, formState.kayakCount + d));
+            renderModalCounters();
+            recalcModalMoney();
+          });
+        });
+
+        document.getElementById('fAddonsCard').querySelectorAll('[data-addon]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-addon');
+            const d = Number(btn.getAttribute('data-d'));
+            const free = avail.freeAddons[id] ?? 0;
+            formState.addons[id] = Math.max(0, Math.min(free, (Number(formState.addons[id]) || 0) + d));
+            renderModalCounters();
+            recalcModalMoney();
+          });
+        });
+      }
+
+      function recalcModalMoney() {
+        const auto = formState.supCount * inventory.sup.price +
+          formState.kayakCount * inventory.kayak.price +
+          inventory.addons.reduce((s, a) => s + (Number(formState.addons[a.id]) || 0) * a.price, 0);
+
+        const totalInput = document.getElementById('fTotal');
+        const toggleBtn = document.getElementById('toggleManualTotal');
+        if (formState.manualTotal) {
+          totalInput.readOnly = false;
+          totalInput.style.background = '#fffbeb';
+          toggleBtn.textContent = 'Вернуть авторасчёт';
+        } else {
+          totalInput.readOnly = true;
+          totalInput.style.background = '';
+          totalInput.value = auto;
+          toggleBtn.textContent = 'Изменить сумму вручную';
+        }
+        const total = Number(totalInput.value) || 0;
+        const prepaid = Number(document.getElementById('fPrepaid').value) || 0;
+        document.getElementById('fRemaining').textContent = formatMoney(Math.max(0, total - prepaid));
+      }
+
+      // Глобальные обработчики
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.getAttribute('data-tab');
+          document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+          document.getElementById('tab-' + activeTab).classList.add('active');
+          renderHeader();
+          if (activeTab === 'bookings') renderBookingsTab();
+          if (activeTab === 'inventory') renderInventoryTab();
+          if (activeTab === 'summary') renderSummaryTab();
+        });
+      });
+
+      document.getElementById('headerDateInput').addEventListener('change', (e) => {
+        if (e.target.value) {
+          selectedDate = e.target.value;
+          renderHeader();
+          renderBookingsTab();
+        }
+      });
+
+      document.getElementById('summaryMonthInput').addEventListener('change', (e) => {
+        if (e.target.value) {
+          summaryMonth = e.target.value;
+          renderSummaryTab();
+        }
+      });
+
+      document.getElementById('fabAdd').addEventListener('click', () => openModal(null));
+      document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+      document.getElementById('bookingModal').addEventListener('click', (e) => {
+        if (e.target.id === 'bookingModal') closeModal();
+      });
+
+      document.getElementById('dialogCancelBtn').addEventListener('click', closeConfirm);
+      document.getElementById('confirmDialog').addEventListener('click', (e) => {
+        if (e.target.id === 'confirmDialog') closeConfirm();
+      });
+      document.getElementById('dialogConfirmBtn').addEventListener('click', () => {
+        const fn = pendingConfirmAction;
+        closeConfirm();
+        if (typeof fn === 'function') fn();
+      });
+
+      document.getElementById('fDate').addEventListener('change', (e) => {
+        if (e.target.value) {
+          formState.date = e.target.value;
+          renderModalCounters();
+          recalcModalMoney();
+        }
+      });
+      document.getElementById('toggleManualTotal').addEventListener('click', () => {
+        formState.manualTotal = !formState.manualTotal;
+        recalcModalMoney();
+      });
+      document.getElementById('fTotal').addEventListener('input', recalcModalMoney);
+      document.getElementById('fPrepaid').addEventListener('input', recalcModalMoney);
+
+      document.getElementById('saveBookingBtn').addEventListener('click', () => {
+        const errEl = document.getElementById('formError');
+        const name = document.getElementById('fName').value.trim();
+        if (!name) {
+          errEl.textContent = 'Укажите имя клиента';
+          errEl.classList.add('show');
+          return;
+        }
+        if (formState.supCount === 0 && formState.kayakCount === 0) {
+          errEl.textContent = 'Выберите хотя бы 1 сапборд или каяк';
+          errEl.classList.add('show');
+          return;
+        }
+        const status = document.getElementById('fStatus').value;
+        const avail = getAvailability(formState.date, editingId);
+        if (status !== 'cancelled' && (formState.supCount > avail.freeSup || formState.kayakCount > avail.freeKayak)) {
+          errEl.textContent = 'Не хватает свободного инвентаря на выбранную дату';
+          errEl.classList.add('show');
+          return;
+        }
+
+        const payload = {
+          date: formState.date,
+          clientName: name,
+          phone: document.getElementById('fPhone').value.trim(),
+          supCount: formState.supCount,
+          kayakCount: formState.kayakCount,
+          addons: formState.addons,
+          totalPrice: Math.max(0, Number(document.getElementById('fTotal').value) || 0),
+          manualTotal: formState.manualTotal,
+          prepayment: Math.max(0, Number(document.getElementById('fPrepaid').value) || 0),
+          status: status,
+          comment: document.getElementById('fComment').value.trim()
+        };
+
+        if (editingId) {
+          const idx = bookings.findIndex(b => b.id === editingId);
+          if (idx !== -1) {
+            bookings[idx] = Object.assign({}, bookings[idx], payload);
+            if (status === 'issued' && !bookings[idx].issuedAt) bookings[idx].issuedAt = getTimeNow();
+            if (status === 'returned' && !bookings[idx].returnedAt) bookings[idx].returnedAt = getTimeNow();
+          }
+          showToast('Бронь обновлена');
+        } else {
+          bookings.unshift(Object.assign({
+            id: 'b-' + Date.now(),
+            issuedAt: status === 'issued' ? getTimeNow() : null,
+            returnedAt: status === 'returned' ? getTimeNow() : null
+          }, payload));
+          showToast('Новая бронь добавлена');
+        }
+
+        selectedDate = payload.date;
+        safeSave(STORAGE_BOOK, bookings);
+        closeModal();
+        renderHeader();
+        renderBookingsTab();
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', exportBackupJson);
+      document.getElementById('importJsonBtn').addEventListener('click', () => {
+        const inp = document.getElementById('importFileInput');
+        inp.value = '';
+        inp.click();
+      });
+      document.getElementById('importFileInput').addEventListener('change', (e) => {
+        handleImportFile(e.target.files && e.target.files[0]);
+      });
+
+      document.getElementById('resetDemoBtn').addEventListener('click', () => {
+        openConfirm(
+          'Сбросить демо-данные?',
+          'Все ваши текущие брони и настройки склада будут заменены на начальные демо-данные.',
+          'Сбросить',
+          true,
+          () => {
+            inventory = JSON.parse(JSON.stringify(DEFAULT_INVENTORY));
+            bookings = createDemoBookings();
+            selectedDate = getTodayKey();
+            safeSave(STORAGE_INV, inventory);
+            safeSave(STORAGE_BOOK, bookings);
+            showToast('Демо-данные восстановлены');
+            renderInventoryTab();
+          }
+        );
+      });
+
+      // Первый рендер
+      renderHeader();
+      renderBookingsTab();
+    })();
+  </script>
+</body>
+</html>
