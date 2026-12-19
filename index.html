@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>ВодаУчёт — Аренда сапбордов и каяков</title>
-  <link rel="manifest" href="./manifest.json"> и <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0f172a">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -902,6 +903,37 @@
   </div>
 
   <script>
+    function hasWeekendPricing(item) {
+      const cat = String((item && item.category) || '').toLowerCase();
+      const name = String((item && item.name) || '').toLowerCase();
+      const id = String((item && item.id) || '').toLowerCase();
+      return (
+        id === 'sup' ||
+        id === 'kayak' ||
+        cat === 'sup' ||
+        cat === 'kayak' ||
+        cat === 'board' ||
+        name.includes('сап') ||
+        name.includes('sup') ||
+        name.includes('каяк')
+      );
+    }
+
+    function getItemPriceForDate(item, dateKey) {
+      const safeItem = item || {};
+      if (!hasWeekendPricing(safeItem)) {
+        return Number(safeItem.price ?? 0);
+      }
+      const [y, m, d] = String(dateKey || '').split('-').map(Number);
+      const day = new Date(y, (m || 1) - 1, d || 1).getDay();
+      const isWeekend = day === 0 || day === 6;
+      return Number(
+        isWeekend
+          ? (safeItem.weekendPrice ?? safeItem.price ?? 1000)
+          : (safeItem.weekdayPrice ?? safeItem.price ?? 800)
+      );
+    }
+
     (function () {
       'use strict';
 
@@ -950,8 +982,8 @@
       }
 
       const DEFAULT_INVENTORY = {
-        sup: { id: 'sup', name: 'Сапборд', total: 10, price: 1500 },
-        kayak: { id: 'kayak', name: 'Каяк', total: 4, price: 2500 },
+        sup: { id: 'sup', name: 'Сапборд', total: 10, price: 1500, weekdayPrice: 800, weekendPrice: 1000 },
+        kayak: { id: 'kayak', name: 'Каяк', total: 4, price: 2500, weekdayPrice: 800, weekendPrice: 1000 },
         addons: [
           { id: 'vest', name: 'Спасжилет', total: 14, price: 0 },
           { id: 'drybag', name: 'Гермомешок 20л', total: 8, price: 200 },
@@ -1454,21 +1486,28 @@
       function renderInventoryTab() {
         const c = document.getElementById('inventoryContainer');
         const mainHtml = ['sup', 'kayak'].map(key => {
-          const item = inventory[key];
+          const item = inventory[key] || {};
+          const weekdayPrice = item.weekdayPrice ?? item.price ?? 800;
+          const weekendPrice = item.weekendPrice ?? item.price ?? 1000;
+          const priceNote = `${formatMoney(weekdayPrice)} / ${formatMoney(weekendPrice)} /день`;
           return `
             <div class="inv-card">
               <div class="inv-card-head">
-                <span class="inv-name">${escapeHtml(item.name)}</span>
-                <span class="inv-price-note">${formatMoney(item.price)}/день</span>
+                <span class="inv-name">${escapeHtml(item.name || key)}</span>
+                <span class="inv-price-note">${priceNote}</span>
               </div>
-              <div class="inv-inputs">
-                <div>
+              <div class="inv-inputs" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
+                <div style="min-width:0;">
                   <label class="field-label">Всего шт.</label>
-                  <input type="number" min="0" class="input" data-inv-main="${key}" data-field="total" value="${item.total}" />
+                  <input type="number" min="0" class="input" style="width:100%;box-sizing:border-box;" data-inv-main="${key}" data-field="total" value="${item.total ?? 0}">
                 </div>
-                <div>
-                  <label class="field-label">Цена (₽/день)</label>
-                  <input type="number" min="0" step="50" class="input" data-inv-main="${key}" data-field="price" value="${item.price}" />
+                <div style="min-width:0;">
+                  <label class="field-label">Будни (₽/день)</label>
+                  <input type="number" min="0" step="50" class="input" style="width:100%;box-sizing:border-box;" data-inv-main="${key}" data-field="weekdayPrice" value="${weekdayPrice}">
+                </div>
+                <div style="min-width:0;grid-column:1 / -1;">
+                  <label class="field-label">Выходные (₽/день)</label>
+                  <input type="number" min="0" step="50" class="input" style="width:100%;box-sizing:border-box;" data-inv-main="${key}" data-field="weekendPrice" value="${weekendPrice}">
                 </div>
               </div>
             </div>
@@ -1500,7 +1539,9 @@
           inp.addEventListener('change', () => {
             const key = inp.getAttribute('data-inv-main');
             const field = inp.getAttribute('data-field');
-            inventory[key][field] = Math.max(0, parseInt(inp.value, 10) || 0);
+            const val = Math.max(0, parseInt(inp.value, 10) || 0);
+            inventory[key][field] = val;
+            if (field === 'weekdayPrice') inventory[key].price = val;
             safeSave(STORAGE_INV, inventory);
             showToast('Склад обновлён');
             renderInventoryTab();
@@ -1628,13 +1669,17 @@
                     id: 'sup',
                     name: String(parsed.inventory.sup.name || 'Сапборд'),
                     total: Math.max(0, Number(parsed.inventory.sup.total) || 0),
-                    price: Math.max(0, Number(parsed.inventory.sup.price) || 0)
+                    price: Math.max(0, Number(parsed.inventory.sup.price) || 0),
+                    weekdayPrice: Math.max(0, Number(parsed.inventory.sup.weekdayPrice ?? parsed.inventory.sup.price ?? 800)),
+                    weekendPrice: Math.max(0, Number(parsed.inventory.sup.weekendPrice ?? parsed.inventory.sup.price ?? 1000))
                   },
                   kayak: {
                     id: 'kayak',
                     name: String(parsed.inventory.kayak.name || 'Каяк'),
                     total: Math.max(0, Number(parsed.inventory.kayak.total) || 0),
-                    price: Math.max(0, Number(parsed.inventory.kayak.price) || 0)
+                    price: Math.max(0, Number(parsed.inventory.kayak.price) || 0),
+                    weekdayPrice: Math.max(0, Number(parsed.inventory.kayak.weekdayPrice ?? parsed.inventory.kayak.price ?? 800)),
+                    weekendPrice: Math.max(0, Number(parsed.inventory.kayak.weekendPrice ?? parsed.inventory.kayak.price ?? 1000))
                   },
                   addons: parsed.inventory.addons.map((a, i) => ({
                     id: String(a.id || 'addon-' + i),
@@ -1709,12 +1754,15 @@
         if (formState.supCount > avail.freeSup) formState.supCount = avail.freeSup;
         if (formState.kayakCount > avail.freeKayak) formState.kayakCount = avail.freeKayak;
 
+        const supPrice = getItemPriceForDate(inventory.sup, formState.date);
+        const kayakPrice = getItemPriceForDate(inventory.kayak, formState.date);
+
         document.getElementById('fBoatsCard').innerHTML = `
           <div class="field-label" style="margin:0;">Плавсредства</div>
           <div class="stepper-row">
             <div>
               <div style="font-size:14px;font-weight:800;">Сапборды</div>
-              <div style="font-size:11px;font-weight:700;color:${avail.freeSup === 0 ? 'var(--rose)' : 'var(--teal)'};">Свободно: ${avail.freeSup} из ${inventory.sup.total} · ${formatMoney(inventory.sup.price)}</div>
+              <div style="font-size:11px;font-weight:700;color:${avail.freeSup === 0 ? 'var(--rose)' : 'var(--teal)'};">Свободно: ${avail.freeSup} из ${inventory.sup.total} · ${formatMoney(supPrice)}</div>
             </div>
             <div class="stepper">
               <button type="button" class="step-btn minus" data-step="sup" data-d="-1" ${formState.supCount <= 0 ? 'disabled' : ''}>−</button>
@@ -1725,7 +1773,7 @@
           <div class="stepper-row" style="padding-top:8px;border-top:1px solid var(--border);">
             <div>
               <div style="font-size:14px;font-weight:800;">Каяки</div>
-              <div style="font-size:11px;font-weight:700;color:${avail.freeKayak === 0 ? 'var(--rose)' : 'var(--sky)'};">Свободно: ${avail.freeKayak} из ${inventory.kayak.total} · ${formatMoney(inventory.kayak.price)}</div>
+              <div style="font-size:11px;font-weight:700;color:${avail.freeKayak === 0 ? 'var(--rose)' : 'var(--sky)'};">Свободно: ${avail.freeKayak} из ${inventory.kayak.total} · ${formatMoney(kayakPrice)}</div>
             </div>
             <div class="stepper">
               <button type="button" class="step-btn minus" data-step="kayak" data-d="-1" ${formState.kayakCount <= 0 ? 'disabled' : ''}>−</button>
@@ -1778,8 +1826,10 @@
       }
 
       function recalcModalMoney() {
-        const auto = formState.supCount * inventory.sup.price +
-          formState.kayakCount * inventory.kayak.price +
+        const supPrice = getItemPriceForDate(inventory.sup, formState.date);
+        const kayakPrice = getItemPriceForDate(inventory.kayak, formState.date);
+        const auto = formState.supCount * supPrice +
+          formState.kayakCount * kayakPrice +
           inventory.addons.reduce((s, a) => s + (Number(formState.addons[a.id]) || 0) * a.price, 0);
 
         const totalInput = document.getElementById('fTotal');
@@ -1951,10 +2001,9 @@
     })();
   </script>
   <script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js');
-  }
-</script>
-
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+  </script>
 </body>
 </html>
