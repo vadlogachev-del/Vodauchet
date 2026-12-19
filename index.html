@@ -1504,26 +1504,34 @@ function getItemPriceForDate(item, dateKey) {
       function renderInventoryTab() {
         const c = document.getElementById('inventoryContainer');
         const mainHtml = ['sup', 'kayak'].map(key => {
-          const item = inventory[key];
-          return `
-            <div class="inv-card">
-              <div class="inv-card-head">
-                <span class="inv-name">${escapeHtml(item.name)}</span>
-                <span class="inv-price-note">${formatMoney(item.price)}/день</span>
-              </div>
-              <div class="inv-inputs">
-                <div>
-                  <label class="field-label">Всего шт.</label>
-                  <input type="number" min="0" class="input" data-inv-main="${key}" data-field="total" value="${item.total}" />
-                </div>
-                <div>
-                  <label class="field-label">Цена (₽/день)</label>
-                  <input type="number" min="0" step="50" class="input" data-inv-main="${key}" data-field="price" value="${item.price}" />
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('');
+  const item = inventory[key] || {};
+  const weekdayPrice = item.weekdayPrice ?? item.price ?? 800;
+  const weekendPrice = item.weekendPrice ?? item.price ?? 1000;
+  const priceNote = `${formatMoney(weekdayPrice)} / ${formatMoney(weekendPrice)} ₽/день`;
+  return `
+    <div class="inv-card">
+      <div class="inv-card-head">
+        <span class="inv-name">${escapeHtml(item.name || key)}</span>
+        <span class="inv-price-note">${priceNote}</span>
+      </div>
+      <div class="inv-inputs">
+        <div>
+          <label class="field-label">Всего шт.</label>
+          <input type="number" min="0" class="inp" data-inv-main="${key}" data-field="total" value="${item.total ?? 0}">
+        </div>
+        <div>
+          <label class="field-label">Будни (₽/день)</label>
+          <input type="number" min="0" step="50" class="inp" data-inv-main="${key}" data-field="weekdayPrice" value="${weekdayPrice}">
+        </div>
+        <div>
+          <label class="field-label">Выходные (₽/день)</label>
+          <input type="number" min="0" step="50" class="inp" data-inv-main="${key}" data-field="weekendPrice" value="${weekendPrice}">
+        </div>
+      </div>
+    </div>
+  `;
+}).join('');
+
 
         const addonsHtml = inventory.addons.map(a => `
           <div class="inv-card">
