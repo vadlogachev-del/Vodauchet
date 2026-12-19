@@ -902,6 +902,56 @@
   </div>
 
   <script>
+    function hasWeekendPricing(item) {
+  const cat = String((item && item.category) || '').toLowerCase();
+  const name = String((item && item.name) || '').toLowerCase();
+  return (
+    cat === 'sup' ||
+    cat === 'kayak' ||
+    cat === 'board' ||
+    name.includes('сап') ||
+    name.includes('sup') ||
+    name.includes('каяк')
+  );
+}
+
+function renderStockPriceFields(item) {
+  const safeItem = item || {};
+  if (!hasWeekendPricing(safeItem)) {
+    return `
+      <label>
+        Цена, ₽
+        <input type="number" id="stockPrice" min="0" step="50" value="${safeItem.price ?? 0}">
+      </label>
+    `;
+  }
+  return `
+    <label>
+      Будни, ₽
+      <input type="number" id="stockWeekdayPrice" min="0" step="50" value="${safeItem.weekdayPrice ?? safeItem.price ?? 800}">
+    </label>
+    <label>
+      Выходные, ₽
+      <input type="number" id="stockWeekendPrice" min="0" step="50" value="${safeItem.weekendPrice ?? safeItem.price ?? 1000}">
+    </label>
+  `;
+}
+
+function getItemPriceForDate(item, dateKey) {
+  const safeItem = item || {};
+  if (!hasWeekendPricing(safeItem)) {
+    return Number(safeItem.price ?? 0);
+  }
+  const [y, m, d] = String(dateKey || '').split('-').map(Number);
+  const day = new Date(y, (m || 1) - 1, d || 1).getDay();
+  const isWeekend = day === 0 || day === 6;
+  return Number(
+    isWeekend
+      ? (safeItem.weekendPrice ?? safeItem.price ?? 1000)
+      : (safeItem.weekdayPrice ?? safeItem.price ?? 800)
+  );
+}
+
     (function () {
       'use strict';
 
